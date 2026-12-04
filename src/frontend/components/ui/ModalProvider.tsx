@@ -74,7 +74,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               {options.title ?? 'Confirm'}
             </h2>
 
-            <p className="mt-3 text-center text-white">{options.message}</p>
+            <div className="mt-3 text-center text-white">{options.message}</div>
 
             <div className="mt-6 flex gap-3">
               {options.showCancelButton && (

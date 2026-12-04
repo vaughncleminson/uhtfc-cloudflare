@@ -162,8 +162,7 @@ export default function CatchReturnsForm() {
     e.preventDefault()
     const submissionData = {
       ...formData,
-      //if total catch is 0, set nilReturn to true
-      nilReturn: formData.stats.total === 0 ? true : formData.nilReturn,
+      nilReturn: formData.returns.length === 0,
     }
     const result = catchReturnSchema.safeParse(submissionData)
     if (!result.success) {

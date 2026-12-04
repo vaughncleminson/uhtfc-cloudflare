@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { getPayload, Payload } from 'payload'
 import config from '@/payload.config'
+import { POST } from '@/app/(payload)/api/catch-return/route'
+import { NextRequest } from 'next/server'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -94,5 +96,52 @@ describe('CatchReturns.booking required field', () => {
 
     const booking = catchReturn.booking as { id: number } | number | null
     expect(typeof booking === 'object' ? booking?.id : booking).toBe(bookingId)
+  })
+
+  it('persists return rows and calculated stats when submitted with a stale nil-return flag', async () => {
+    const publicId = crypto.randomUUID()
+    const catchReturn = await payload.create({
+      collection: 'catchReturns',
+      data: {
+        booking: bookingId,
+        publicId,
+        returnCompleted: false,
+        stats: { averageLength: 0, largeFish: 0, total: 0 },
+        userId,
+      },
+    })
+    createdIds.catchReturns.push(catchReturn.id)
+
+    const response = await POST(
+      new NextRequest('http://localhost/api/catch-return', {
+        method: 'POST',
+        body: JSON.stringify({
+          booking: bookingId,
+          comments: 'Water level is low',
+          nilReturn: true,
+          publicId,
+          returnCompleted: false,
+          returns: [
+            { length: 30, quantity: 2, released: true, species: 'rainbow' },
+            { length: 45, quantity: 1, released: false, species: 'brown' },
+          ],
+          stats: { averageLength: 0, largeFish: 0, total: 0 },
+        }),
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+
+    expect(response.status).toBe(200)
+
+    const persisted = await payload.findByID({
+      collection: 'catchReturns',
+      id: catchReturn.id,
+    })
+    expect(persisted.nilReturn).toBe(false)
+    expect(persisted.returns).toMatchObject([
+      { length: 30, quantity: 2, released: true, species: 'rainbow' },
+      { length: 45, quantity: 1, released: false, species: 'brown' },
+    ])
+    expect(persisted.stats).toEqual({ averageLength: 35, largeFish: 45, total: 3 })
   })
 })

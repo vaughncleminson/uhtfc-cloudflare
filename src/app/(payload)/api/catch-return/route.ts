@@ -65,19 +65,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: 'Catch return not found' }, { status: 404 })
     }
 
-    // Normalize the returns by filtering out any items with quantity or length of 0
-    const normalizedReturns = data.nilReturn
-      ? []
-      : data.returns.filter((item) => item.quantity > 0 && item.length > 0)
+    // Valid return rows are authoritative if the client sends stale nil-return state.
+    // Filter out invalid return rows (quantity > 0 and length > 0), keeping only valid returns in validCatchReturn_Returns
+    const validCatchReturn_Returns = data.returns.filter(
+      (item) => item.quantity > 0 && item.length > 0,
+    )
+    const nilReturn = validCatchReturn_Returns.length === 0
 
     // Calculate statistics based on the normalized returns
-    const total = normalizedReturns.reduce((sum, item) => sum + item.quantity, 0)
-    const totalLength = normalizedReturns.reduce(
+    const total = validCatchReturn_Returns.reduce((sum, item) => sum + item.quantity, 0)
+    const totalLength = validCatchReturn_Returns.reduce(
       (sum, item) => sum + item.length * item.quantity,
       0,
     )
     const averageLength = total > 0 ? Number((totalLength / total).toFixed(2)) : 0
-    const largeFish = normalizedReturns.reduce(
+    const largeFish = validCatchReturn_Returns.reduce(
       (max, item) => (item.length > max ? item.length : max),
       0,
     )
@@ -89,9 +91,9 @@ export async function POST(request: NextRequest) {
       data: {
         booking: data.booking ?? null,
         returnCompleted: true,
-        nilReturn: data.nilReturn,
+        nilReturn,
         comments: data.comments ?? '',
-        returns: normalizedReturns,
+        returns: validCatchReturn_Returns,
         stats: {
           total,
           averageLength,
