@@ -9,7 +9,8 @@ npx wrangler tail uhtfc-cloudflare
 # 1) Stop dev server first
 
 # 2) Recommended: run the restore script
-pnpm run db:restore:prod-to-local
+Linux: pnpm run db:restore:prod-to-local
+Windows: Same command. Use Git Bash: right-click in the repo folder and choose "Open Git Bash here"
 
 # Manual version if needed:
 
