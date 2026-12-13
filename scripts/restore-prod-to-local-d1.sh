@@ -98,6 +98,9 @@ if [[ -z "$db_file" ]]; then
   exit 1
 fi
 
+# Use an absolute path: Windows sqlite3.exe misreads a leading "./.wrangler" relative path.
+db_file="$(cd "$(dirname "$db_file")" && pwd)/$(basename "$db_file")"
+
 echo "[5/7] Importing dump into local D1 via sqlite3 CLI"
 # We stream the pragmas along with the file contents directly into the targeted sqlite file.
 # This avoids Wrangler parsing constraints entirely.
