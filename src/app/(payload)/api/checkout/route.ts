@@ -1,18 +1,21 @@
 import { CheckoutInitiate, CheckoutResponse } from '@/admin/types/checkout'
 import { LocationOption } from '@/admin/types/locationOptions'
 import mailerSendTemplateAdapter from '@/admin/utils/mailerSendTemplateAdapter'
-import { getActiveBookingHistory } from '@/admin/utils/getActiveBookingHistory'
+import { getActiveBookingHistorySafe } from '@/admin/utils/getActiveBookingHistory'
 import { validateBookingDates } from '@/admin/utils/validateBookingDates'
 import { Booking } from '@/frontend/schemas/bookingSchema'
 import { LineItem, YocoLineItem } from '@/frontend/schemas/lineItemSchema'
 import { Membership } from '@/frontend/schemas/membershipSchema'
 import { Order } from '@/frontend/schemas/orderSchema'
-import { BookingHistory, Location, Setting } from '@/payload-types'
+import { Location, Setting } from '@/payload-types'
 import { formatDisplayDate } from '@/utils/date'
 import config from '@payload-config'
 import dayjs from 'dayjs'
+import utc from 'dayjs/plugin/utc'
 import { headers } from 'next/headers'
 import { getPayload } from 'payload'
+
+dayjs.extend(utc)
 
 const mailsendTemplateID = process.env.MAILSEND_SHARED_WEBSITE_TEMPLATE_ID || 'z86org8onyn4ew13'
 
@@ -55,7 +58,7 @@ export async function POST(request: Request) {
   })
 
   // Get booking history so we can validate the booking
-  const bookingHistorySettings = (await getBookingSettings()) || []
+  const bookingHistorySettings = (await getActiveBookingHistorySafe(payload)) || []
   const bookingsInOrder = checkCartBookings(order)
 
   if (bookingsInOrder.some((booking) => booking.userId !== authenticatedUser.id)) {
@@ -159,14 +162,6 @@ export async function POST(request: Request) {
   }
 }
 
-async function getBookingSettings(): Promise<BookingHistory[] | undefined> {
-  const payload = await getPayload({ config })
-  try {
-    return await getActiveBookingHistory(payload)
-  } catch (e) {
-    console.log(e)
-  }
-}
 const checkCartBookings = (order: Order): Booking[] => {
   const cBookings = order?.products.filter(
     (product: Booking | Membership) => product.productType === 'booking',
@@ -449,7 +444,12 @@ const sendBookingEmails = async (order: Order) => {
   }
 }
 
-const bookingDay = (date: string | Date) => dayjs(date).format('YYYY-MM-DD')
+// Members book in South Africa (SAST, UTC+2, no DST) but the Worker runs in UTC, and the booking
+// form sends a local-midnight instant (e.g. 2031-07-06T22:00:00Z for 7 July). Normalise to the
+// SAST calendar day so the same club day always compares equal.
+const SAST_OFFSET_MINUTES = 120
+const bookingDay = (date: string | Date) =>
+  dayjs(date).utcOffset(SAST_OFFSET_MINUTES).format('YYYY-MM-DD')
 
 /**
  * Returns a member-readable error if the cart contains two Bookings for the same member, Location

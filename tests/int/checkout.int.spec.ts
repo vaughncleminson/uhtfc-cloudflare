@@ -208,4 +208,14 @@ describe('checkout POST: Booking creation', () => {
     const after = await rowsForUser()
     expect(after.bookings.filter((b) => b.date.startsWith('2031-08-08'))).toHaveLength(2)
   })
+
+  it('treats SAST-midnight and a later time on the same SAST day as one day', async () => {
+    // 2031-09-09 00:00 SAST is 2031-09-08T22:00:00Z; 10:00 SAST is 08:00Z the same SAST day.
+    const first = await checkout(['2031-09-08T22:00:00.000Z'])
+    expect(first.status).toBe(200)
+    const second = await checkout(['2031-09-09T08:00:00.000Z'])
+    expect(second.status).toBe(409)
+    const dup = await checkout(['2031-09-08T22:00:00.000Z', '2031-09-09T08:00:00.000Z'])
+    expect(dup.status).toBe(409)
+  })
 })
