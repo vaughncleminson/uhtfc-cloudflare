@@ -175,4 +175,37 @@ describe('checkout POST: Booking creation', () => {
     expect(newHistory).toHaveLength(2)
     expect(new Set(newHistory.map((h) => h.bookingId)).size).toBe(2)
   })
+
+  it('rejects two identical Bookings in one cart and writes nothing', async () => {
+    const before = await rowsForUser()
+    const res = await checkout(['2031-06-06', '2031-06-06'])
+    expect(res.status).toBe(409)
+    const body = (await res.json()) as { error: string }
+    expect(body.error).toMatch(/already/i)
+    const after = await rowsForUser()
+    expect(after.bookings).toHaveLength(before.bookings.length)
+    expect(after.history).toHaveLength(before.history.length)
+    expect(after.orders).toHaveLength(before.orders.length)
+  })
+
+  it('rejects a Booking when an active Booking exists for the member, Location and date', async () => {
+    expect((await checkout(['2031-07-07'])).status).toBe(200)
+    const before = await rowsForUser()
+    const res = await checkout(['2031-07-07'])
+    expect(res.status).toBe(409)
+    expect(((await res.json()) as { error: string }).error).toMatch(/already/i)
+    const after = await rowsForUser()
+    expect(after.bookings).toHaveLength(before.bookings.length)
+    expect(after.orders).toHaveLength(before.orders.length)
+  })
+
+  it('allows the same request when the existing Booking is inactive', async () => {
+    expect((await checkout(['2031-08-08'])).status).toBe(200)
+    const existing = (await rowsForUser()).bookings.find((b) => b.date.startsWith('2031-08-08'))!
+    await payload.update({ collection: 'bookings', id: existing.id, data: { active: false } })
+    const res = await checkout(['2031-08-08'])
+    expect(res.status).toBe(200)
+    const after = await rowsForUser()
+    expect(after.bookings.filter((b) => b.date.startsWith('2031-08-08'))).toHaveLength(2)
+  })
 })

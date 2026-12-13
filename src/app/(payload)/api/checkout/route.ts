@@ -66,6 +66,11 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Membership Subscription Unpaid' }, { status: 403 })
   }
 
+  const duplicateError = await findDuplicateBooking(payload, bookingsInOrder)
+  if (duplicateError) {
+    return Response.json({ error: duplicateError }, { status: 409 })
+  }
+
   const locations = await getLocations()
   const settings = await getSettings()
   console.log(bookingsInOrder)
@@ -442,4 +447,41 @@ const sendBookingEmails = async (order: Order) => {
       )
     }
   }
+}
+
+const bookingDay = (date: string | Date) => dayjs(date).format('YYYY-MM-DD')
+
+/**
+ * Returns a member-readable error if the cart contains two Bookings for the same member, Location
+ * and date, or if an active Booking already exists for one of them. Returns null when fine.
+ */
+async function findDuplicateBooking(
+  payload: Awaited<ReturnType<typeof getPayload>>,
+  bookings: Booking[],
+): Promise<string | null> {
+  const message = (b: Booking) =>
+    `You already have a booking at ${b.locationName} on ${formatDisplayDate(b.date)}. Please remove the duplicate booking and try again.`
+  const seen = new Set<string>()
+  for (const b of bookings) {
+    const key = `${b.userId}|${b.location}|${bookingDay(b.date)}`
+    if (seen.has(key)) return message(b)
+    seen.add(key)
+  }
+  for (const b of bookings) {
+    const existing = await payload.find({
+      collection: 'bookings',
+      depth: 0,
+      limit: 0,
+      pagination: false,
+      where: {
+        and: [
+          { userId: { equals: b.userId } },
+          { location: { equals: b.location } },
+          { active: { equals: true } },
+        ],
+      },
+    })
+    if (existing.docs.some((e) => bookingDay(e.date) === bookingDay(b.date))) return message(b)
+  }
+  return null
 }
