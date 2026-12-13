@@ -1,17 +1,21 @@
 import { CheckoutInitiate, CheckoutResponse } from '@/admin/types/checkout'
 import { LocationOption } from '@/admin/types/locationOptions'
 import mailerSendTemplateAdapter from '@/admin/utils/mailerSendTemplateAdapter'
+import { getActiveBookingHistorySafe } from '@/admin/utils/getActiveBookingHistory'
 import { validateBookingDates } from '@/admin/utils/validateBookingDates'
 import { Booking } from '@/frontend/schemas/bookingSchema'
 import { LineItem, YocoLineItem } from '@/frontend/schemas/lineItemSchema'
 import { Membership } from '@/frontend/schemas/membershipSchema'
 import { Order } from '@/frontend/schemas/orderSchema'
-import { BookingHistory, Location, Setting } from '@/payload-types'
+import { Location, Setting } from '@/payload-types'
 import { formatDisplayDate } from '@/utils/date'
 import config from '@payload-config'
 import dayjs from 'dayjs'
+import utc from 'dayjs/plugin/utc'
 import { headers } from 'next/headers'
 import { getPayload } from 'payload'
+
+dayjs.extend(utc)
 
 const mailsendTemplateID = process.env.MAILSEND_SHARED_WEBSITE_TEMPLATE_ID || 'z86org8onyn4ew13'
 
@@ -54,7 +58,7 @@ export async function POST(request: Request) {
   })
 
   // Get booking history so we can validate the booking
-  const bookingHistorySettings = (await getBookingSettings()) || []
+  const bookingHistorySettings = (await getActiveBookingHistorySafe(payload)) || []
   const bookingsInOrder = checkCartBookings(order)
 
   if (bookingsInOrder.some((booking) => booking.userId !== authenticatedUser.id)) {
@@ -63,6 +67,11 @@ export async function POST(request: Request) {
 
   if (bookingsInOrder.length > 0 && (user.arrearsAmount ?? 0) > 0) {
     return Response.json({ error: 'Membership Subscription Unpaid' }, { status: 403 })
+  }
+
+  const duplicateError = await findDuplicateBooking(payload, bookingsInOrder)
+  if (duplicateError) {
+    return Response.json({ error: duplicateError }, { status: 409 })
   }
 
   const locations = await getLocations()
@@ -153,18 +162,6 @@ export async function POST(request: Request) {
   }
 }
 
-async function getBookingSettings(): Promise<BookingHistory[] | undefined> {
-  const payload = await getPayload({ config })
-  try {
-    const bookingSettings = await payload.find({
-      collection: 'bookingHistory',
-      limit: 0,
-    })
-    return bookingSettings.docs
-  } catch (e) {
-    console.log(e)
-  }
-}
 const checkCartBookings = (order: Order): Booking[] => {
   const cBookings = order?.products.filter(
     (product: Booking | Membership) => product.productType === 'booking',
@@ -296,11 +293,9 @@ const createOrderEntries = async (order: Order): Promise<Order> => {
   for (let product of products) {
     switch (product.productType) {
       case 'booking':
-        //create a booking entry for each booking in the order
-        //also create a booking history entry for each booking in the order
-        for (let booking of order.products.filter(
-          (p) => p.productType === 'booking',
-        ) as Booking[]) {
+        // create one booking entry and one booking history entry for this booking product
+        {
+          const booking = product as Booking
           if (order.paymentStatus == 'not-required') {
             booking.active = true
           } else {
@@ -447,4 +442,46 @@ const sendBookingEmails = async (order: Order) => {
       )
     }
   }
+}
+
+// Members book in South Africa (SAST, UTC+2, no DST) but the Worker runs in UTC, and the booking
+// form sends a local-midnight instant (e.g. 2031-07-06T22:00:00Z for 7 July). Normalise to the
+// SAST calendar day so the same club day always compares equal.
+const SAST_OFFSET_MINUTES = 120
+const bookingDay = (date: string | Date) =>
+  dayjs(date).utcOffset(SAST_OFFSET_MINUTES).format('YYYY-MM-DD')
+
+/**
+ * Returns a member-readable error if the cart contains two Bookings for the same member, Location
+ * and date, or if an active Booking already exists for one of them. Returns null when fine.
+ */
+async function findDuplicateBooking(
+  payload: Awaited<ReturnType<typeof getPayload>>,
+  bookings: Booking[],
+): Promise<string | null> {
+  const message = (b: Booking) =>
+    `You already have a booking at ${b.locationName} on ${formatDisplayDate(b.date)}. Please remove the duplicate booking and try again.`
+  const seen = new Set<string>()
+  for (const b of bookings) {
+    const key = `${b.userId}|${b.location}|${bookingDay(b.date)}`
+    if (seen.has(key)) return message(b)
+    seen.add(key)
+  }
+  for (const b of bookings) {
+    const existing = await payload.find({
+      collection: 'bookings',
+      depth: 0,
+      limit: 0,
+      pagination: false,
+      where: {
+        and: [
+          { userId: { equals: b.userId } },
+          { location: { equals: b.location } },
+          { active: { equals: true } },
+        ],
+      },
+    })
+    if (existing.docs.some((e) => bookingDay(e.date) === bookingDay(b.date))) return message(b)
+  }
+  return null
 }

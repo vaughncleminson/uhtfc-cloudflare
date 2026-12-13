@@ -51,6 +51,7 @@ describe("Bookings beforeChange hook's outstanding Catch Return gate", () => {
       // Fixture setup: bypass the gate being tested so historical Bookings can be seeded freely.
       context: { skipCatchReturnGate: true },
       data: {
+        active: true,
         anglers: [{ fullName: 'Angler One' }],
         date: options.date,
         email: `${tag}@example.test`,
