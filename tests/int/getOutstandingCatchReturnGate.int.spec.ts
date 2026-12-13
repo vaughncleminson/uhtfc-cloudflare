@@ -48,6 +48,7 @@ describe('getOutstandingCatchReturnGate', () => {
   }
 
   const createCatchReturn = async (options: {
+    active?: boolean
     bookingDate: string
     returnCompleted: boolean
     userId: number
@@ -58,6 +59,7 @@ describe('getOutstandingCatchReturnGate', () => {
       // otherwise trip the very gate this suite is testing.
       context: { skipCatchReturnGate: true },
       data: {
+        active: options.active ?? true,
         anglers: [{ fullName: 'Angler One' }],
         date: options.bookingDate,
         email: `${tag}@example.test`,
@@ -141,5 +143,42 @@ describe('getOutstandingCatchReturnGate', () => {
     const result = await getOutstandingCatchReturnGate(payload, user.id, now)
 
     expect(result).toEqual({ blocked: false })
+  })
+
+  it('ignores a Catch Return whose Booking is inactive', async () => {
+    const user = await createUser('inactive-outstanding')
+    const now = new Date('2026-06-15')
+
+    await createCatchReturn({
+      active: false,
+      bookingDate: '2026-06-01',
+      returnCompleted: false,
+      userId: user.id,
+    })
+
+    const result = await getOutstandingCatchReturnGate(payload, user.id, now)
+
+    expect(result).toEqual({ blocked: false })
+  })
+
+  it('still blocks on an older active outstanding Catch Return when a newer one is for an inactive Booking', async () => {
+    const user = await createUser('inactive-newer')
+    const now = new Date('2026-06-15')
+
+    const outstanding = await createCatchReturn({
+      bookingDate: '2026-05-01',
+      returnCompleted: false,
+      userId: user.id,
+    })
+    await createCatchReturn({
+      active: false,
+      bookingDate: '2026-06-01',
+      returnCompleted: true,
+      userId: user.id,
+    })
+
+    const result = await getOutstandingCatchReturnGate(payload, user.id, now)
+
+    expect(result).toEqual({ blocked: true, publicId: outstanding.publicId })
   })
 })

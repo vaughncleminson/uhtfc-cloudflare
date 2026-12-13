@@ -52,6 +52,7 @@ export const emailCatchReturnLinksTask: TaskConfig<'emailCatchReturnLinks'> = {
       collection: 'bookings',
       where: {
         and: [
+          { active: { equals: true } },
           { date: { greater_than_equal: startOfDayUTC } },
           { date: { less_than: startOfNextDayUTC } },
         ],

@@ -69,7 +69,8 @@ export async function getDashboardData(payload: Payload, searchParams?: Params) 
       COALESCE(MAX(catch_returns.stats_large_fish), 0) AS MaxLargeFish  
     FROM bookings   INNER JOIN locations ON locations.id = bookings.location_id  
       LEFT JOIN catch_returns ON catch_returns.booking_id = bookings.id  
-      AND catch_returns.return_completed = 1   
+      AND catch_returns.return_completed = 1
+      AND bookings.active = 1
     WHERE DATE(bookings.date) >= DATE(${startDate})
       AND DATE(bookings.date) <= DATE(${endDate})
       ${locationId ? sql`AND locations.id = ${Number(locationId)}` : sql``}
@@ -108,7 +109,8 @@ export async function getDashboardData(payload: Payload, searchParams?: Params) 
     FROM catch_returns
     INNER JOIN bookings ON bookings.id = catch_returns.booking_id
     LEFT JOIN users ON users.id = catch_returns.user_id
-    WHERE catch_returns.return_completed = 1          
+    WHERE catch_returns.return_completed = 1
+        AND bookings.active = 1
         AND DATE(bookings.date) >= DATE(${startDate})
       AND DATE(bookings.date) <= DATE(${endDate})
       ${requireCaughtOrComments ? sql` AND (catch_returns.nil_return = 0 OR catch_returns.comments <> '')` : sql``}
