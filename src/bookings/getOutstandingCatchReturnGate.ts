@@ -23,6 +23,7 @@ export async function getOutstandingCatchReturnGate(
   })
 
   const mostRecentEligible = catchReturns.docs
+    .filter((catchReturn) => (catchReturn.booking as Booking).active === true)
     .map((catchReturn) => ({ bookingDate: getBookingDate(catchReturn), catchReturn }))
     .filter(({ bookingDate }) => bookingDate < now)
     .sort((a, b) => b.bookingDate.getTime() - a.bookingDate.getTime())[0]?.catchReturn
