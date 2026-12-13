@@ -1,6 +1,7 @@
 import { CheckoutInitiate, CheckoutResponse } from '@/admin/types/checkout'
 import { LocationOption } from '@/admin/types/locationOptions'
 import mailerSendTemplateAdapter from '@/admin/utils/mailerSendTemplateAdapter'
+import { getActiveBookingHistory } from '@/admin/utils/getActiveBookingHistory'
 import { validateBookingDates } from '@/admin/utils/validateBookingDates'
 import { Booking } from '@/frontend/schemas/bookingSchema'
 import { LineItem, YocoLineItem } from '@/frontend/schemas/lineItemSchema'
@@ -156,11 +157,7 @@ export async function POST(request: Request) {
 async function getBookingSettings(): Promise<BookingHistory[] | undefined> {
   const payload = await getPayload({ config })
   try {
-    const bookingSettings = await payload.find({
-      collection: 'bookingHistory',
-      limit: 0,
-    })
-    return bookingSettings.docs
+    return await getActiveBookingHistory(payload)
   } catch (e) {
     console.log(e)
   }

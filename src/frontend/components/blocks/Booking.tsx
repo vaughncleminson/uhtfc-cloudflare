@@ -1,4 +1,5 @@
 import { BookingBlock, BookingHistory, Location, Media, Setting } from '@/payload-types'
+import { getActiveBookingHistory } from '@/admin/utils/getActiveBookingHistory'
 import config from '@payload-config'
 import Image from 'next/image'
 import { getPayload } from 'payload'
@@ -27,11 +28,7 @@ async function getLocations(): Promise<Location[] | undefined> {
 async function getBookingSettings(): Promise<BookingHistory[] | undefined> {
   const payload = await getPayload({ config })
   try {
-    const bookingSettings = await payload.find({
-      collection: 'bookingHistory',
-      limit: 0,
-    })
-    return bookingSettings.docs
+    return await getActiveBookingHistory(payload)
   } catch (e) {
     console.log(e)
   }
