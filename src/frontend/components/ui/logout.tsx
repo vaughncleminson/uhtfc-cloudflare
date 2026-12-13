@@ -1,9 +1,18 @@
 'use client'
 
+import { orderAtom } from '@/frontend/atoms/orderAtom'
+import { settingsAtom } from '@/frontend/atoms/settingsAtom'
+import { userAtom } from '@/frontend/atoms/userAtom'
+import { useSetAtom } from 'jotai'
+import { RESET } from 'jotai/utils'
 import { useRouter } from 'next/navigation'
 
 export default function Logout() {
   const router = useRouter()
+  const resetOrder = useSetAtom(orderAtom)
+  const resetSettings = useSetAtom(settingsAtom)
+  const resetUser = useSetAtom(userAtom)
+
   const logout = async () => {
     try {
       const response = await fetch('/api/logout', {
@@ -14,13 +23,18 @@ export default function Logout() {
         },
         body: JSON.stringify({}),
       })
-      const result = await response.json()
-      if (result) {
-        router.push('/')
-        router.refresh()
+
+      if (!response.ok) {
+        throw new Error(`Logout failed with status ${response.status}`)
       }
+
+      resetOrder(RESET)
+      resetSettings(RESET)
+      resetUser(RESET)
+      router.push('/')
+      router.refresh()
     } catch (error) {
-      console.log(error)
+      console.error('Unable to log out', error)
     }
   }
 
