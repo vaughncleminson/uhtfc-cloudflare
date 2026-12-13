@@ -31,3 +31,9 @@ _Avoid_: Last catch return, latest return.
 A reservation made by a member to fish a specific Location on a specific date. Creates exactly one
 Catch Return once that date arrives.
 _Avoid_: Reservation, trip.
+
+**Active Booking**:
+A Booking that has not been cancelled and, if it needed payment, has been paid for. Cancelled
+Bookings and Bookings still awaiting payment are not active. Only Active Bookings count toward
+availability (weekly/monthly quota, rod capacity) and toward Catch Returns.
+_Avoid_: Confirmed booking, live booking, valid booking.
