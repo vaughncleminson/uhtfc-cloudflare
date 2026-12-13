@@ -293,11 +293,9 @@ const createOrderEntries = async (order: Order): Promise<Order> => {
   for (let product of products) {
     switch (product.productType) {
       case 'booking':
-        //create a booking entry for each booking in the order
-        //also create a booking history entry for each booking in the order
-        for (let booking of order.products.filter(
-          (p) => p.productType === 'booking',
-        ) as Booking[]) {
+        // create one booking entry and one booking history entry for this booking product
+        {
+          const booking = product as Booking
           if (order.paymentStatus == 'not-required') {
             booking.active = true
           } else {
