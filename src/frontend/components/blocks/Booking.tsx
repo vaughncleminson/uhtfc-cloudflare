@@ -1,5 +1,5 @@
-import { BookingBlock, BookingHistory, Location, Media, Setting } from '@/payload-types'
-import { getActiveBookingHistory } from '@/admin/utils/getActiveBookingHistory'
+import { BookingBlock, Location, Media, Setting } from '@/payload-types'
+import { getActiveBookingHistorySafe } from '@/admin/utils/getActiveBookingHistory'
 import config from '@payload-config'
 import Image from 'next/image'
 import { getPayload } from 'payload'
@@ -25,14 +25,6 @@ async function getLocations(): Promise<Location[] | undefined> {
     console.log(e)
   }
 }
-async function getBookingSettings(): Promise<BookingHistory[] | undefined> {
-  const payload = await getPayload({ config })
-  try {
-    return await getActiveBookingHistory(payload)
-  } catch (e) {
-    console.log(e)
-  }
-}
 async function getSettings(): Promise<Setting | undefined> {
   const payload = await getPayload({ config })
   try {
@@ -48,7 +40,7 @@ async function getSettings(): Promise<Setting | undefined> {
 export default async function Booking(props: BookingBlock) {
   const image = props.image as Media
   const locations = await getLocations()
-  const bookingSettings = await getBookingSettings()
+  const bookingSettings = await getActiveBookingHistorySafe(await getPayload({ config }))
   const settings = await getSettings()
   return (
     <div id="details" className="relative w-screen">

@@ -182,3 +182,50 @@ describe('getOutstandingCatchReturnGate', () => {
     expect(result).toEqual({ blocked: true, publicId: outstanding.publicId })
   })
 })
+
+describe('getOutstandingCatchReturnGate with unpopulated Booking relationships', () => {
+  const now = new Date('2026-06-15')
+
+  // The Catch Return's `booking` relationship can come back as a bare id rather than a Booking
+  // (e.g. when it cannot be populated), so the gate must resolve it itself.
+  const fakePayload = (catchReturns: unknown[], bookings: unknown[]) =>
+    ({
+      find: async ({ collection }: { collection: string }) => ({
+        docs: collection === 'catchReturns' ? catchReturns : bookings,
+      }),
+    }) as unknown as Payload
+
+  const outstanding = (booking: unknown) => ({
+    booking,
+    createdAt: '2026-06-01T00:00:00.000Z',
+    publicId: 'public-id',
+    returnCompleted: false,
+  })
+
+  it('resolves an unpopulated Booking id and blocks when that Booking is active', async () => {
+    const payload = fakePayload(
+      [outstanding(7)],
+      [{ id: 7, active: true, date: '2026-06-01T00:00:00.000Z' }],
+    )
+
+    expect(await getOutstandingCatchReturnGate(payload, 1, now)).toEqual({
+      blocked: true,
+      publicId: 'public-id',
+    })
+  })
+
+  it('resolves an unpopulated Booking id and ignores it when that Booking is inactive', async () => {
+    const payload = fakePayload(
+      [outstanding(7)],
+      [{ id: 7, active: false, date: '2026-06-01T00:00:00.000Z' }],
+    )
+
+    expect(await getOutstandingCatchReturnGate(payload, 1, now)).toEqual({ blocked: false })
+  })
+
+  it('ignores a Catch Return whose Booking cannot be found', async () => {
+    const payload = fakePayload([outstanding(7)], [])
+
+    expect(await getOutstandingCatchReturnGate(payload, 1, now)).toEqual({ blocked: false })
+  })
+})

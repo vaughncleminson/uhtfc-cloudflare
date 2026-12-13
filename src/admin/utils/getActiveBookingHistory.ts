@@ -37,3 +37,14 @@ export const getActiveBookingHistory = async (payload: Payload): Promise<Booking
     activeBookings.docs.map((b) => b.id),
   )
 }
+
+/** Like {@link getActiveBookingHistory}, but logs and returns undefined on failure. */
+export const getActiveBookingHistorySafe = async (
+  payload: Payload,
+): Promise<BookingHistory[] | undefined> => {
+  try {
+    return await getActiveBookingHistory(payload)
+  } catch (e) {
+    console.log(e)
+  }
+}
