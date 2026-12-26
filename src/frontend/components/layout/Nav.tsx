@@ -74,6 +74,12 @@ export default function Nav(props: Props) {
     getSettings()
   }, [])
 
+  useEffect(() => {
+    setShowNav(false)
+    setSubSections(null)
+    setSelectedIndex(null)
+  }, [user])
+
   const getSettings = async () => {
     try {
       const req = await fetch(`/api/globals/settings`, {
@@ -265,7 +271,7 @@ export default function Nav(props: Props) {
               <div>
                 {subSections.map((subSec) => (
                   <div key={subSec.title}>
-                    {subSec.title === 'Logout' ? <Logout /> : renderTitleOrLink(subSec)}
+                    {renderTitleOrLink(subSec)}
 
                     <div>
                       {subSec.children?.map((subSubSec) => (
@@ -347,6 +353,10 @@ export default function Nav(props: Props) {
   }
 
   const renderTitleOrLink = (obj: { title: string; link?: string }) => {
+    if (obj.link === '/profile/logout' || obj.link === 'profile/logout') {
+      return <Logout />
+    }
+
     if (obj.link) {
       return (
         <Link
