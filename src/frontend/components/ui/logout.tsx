@@ -5,6 +5,7 @@ import { settingsAtom } from '@/frontend/atoms/settingsAtom'
 import { userAtom } from '@/frontend/atoms/userAtom'
 import { useSetAtom } from 'jotai'
 import { RESET } from 'jotai/utils'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
 export default function Logout() {
@@ -38,5 +39,16 @@ export default function Logout() {
     }
   }
 
-  return <div onClick={logout}>Logout</div>
+  return (
+    <Link
+      className="hover:text-slate-300 cursor-pointer"
+      href="/profile/logout"
+      onClick={(event) => {
+        event.preventDefault()
+        void logout()
+      }}
+    >
+      Logout
+    </Link>
+  )
 }

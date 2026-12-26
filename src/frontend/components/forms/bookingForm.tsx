@@ -547,22 +547,22 @@ export default function BookingForm(props: BookingFormProps) {
             {anglers.map((angler, index) => {
               return (
                 <div key={index} className={`flex ${index == 0 ? 'bg-slate-700 text-white' : ''}`}>
-                  <div key={index} className="w-full px-4 py-3">
+                  <div key={index} className="min-w-0 flex-1 px-4 py-3">
                     {angler.firstName &&
                       index == 0 &&
                       `${index + 1}. ${angler.firstName ?? ''} ${angler.lastName ?? ''} (${angler.role})`}
                     {index > 0 && (
-                      <div className="flex gap-2 items-center">
-                        <div className="w-24">{`${index + 1}. ${angler.role}`}</div>
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <div className="sm:w-24 sm:shrink-0">{`${index + 1}. ${angler.role}`}</div>
                         <input
-                          className=" border-0 bg-slate-900 w-40 h-6 px-2"
+                          className="border-0 bg-slate-900 min-w-0 w-full h-6 px-2 sm:w-40 sm:flex-1"
                           placeholder="Firstname"
                           type="text"
                           value={anglers[index]?.firstName || ''}
                           onChange={(e) => updateAnglerName(index, 'firstName', e.target.value)}
                         />
                         <input
-                          className=" border-0 bg-slate-900 w-40 h-6 px-2"
+                          className="border-0 bg-slate-900 min-w-0 w-full h-6 px-2 sm:w-40 sm:flex-1"
                           placeholder="Lastname"
                           type="text"
                           value={anglers[index]?.lastName || ''}
@@ -572,7 +572,7 @@ export default function BookingForm(props: BookingFormProps) {
                     )}
                   </div>
                   {user && user!.role == 'admin' && index == 0 && (
-                    <div className="flex pr-5 items-center justify-end gap-2">
+                    <div className="flex shrink-0 pr-5 items-center justify-end gap-2">
                       <div
                         onClick={() => removeAngler(index)}
                         className="flex cursor-pointer w-6 bg-white bg-opacity-70 text-slate-950 h-6 justify-center items-center"
@@ -582,7 +582,7 @@ export default function BookingForm(props: BookingFormProps) {
                     </div>
                   )}
                   {index > 0 && (
-                    <div className="flex pr-5 items-center justify-end gap-2">
+                    <div className="flex shrink-0 pr-5 items-center justify-end gap-2">
                       <div
                         onClick={() => removeAngler(index)}
                         className="flex cursor-pointer w-6 bg-white bg-opacity-70 h-6 justify-center items-center"
