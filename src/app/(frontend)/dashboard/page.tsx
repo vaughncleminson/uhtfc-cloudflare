@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import configPromise from '@payload-config'
 import { headers } from 'next/headers'
+import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import type { Params } from 'payload'
 import { getPayload } from 'payload'
@@ -50,6 +51,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     recentCatchReturns,
     requireCaughtOrComments,
     startDate,
+    upcomingBookings,
   } = await getDashboardData(payload, await searchParams)
   const locationOptions = await getLocationOptions(payload)
 
@@ -59,6 +61,51 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         <header className="flex flex-col gap-3">
           <h1 className="text-4xl text-white">Fishing Dashboard</h1>
         </header>
+
+        <section aria-labelledby="upcoming-bookings-heading" className="flex flex-col gap-4">
+          <h2 id="upcoming-bookings-heading">Upcoming Bookings</h2>
+          <div className="overflow-x-auto border border-slate-600">
+            <table className="w-full min-w-[900px] border-collapse text-left">
+              <thead className="bg-slate-900 text-sm text-slate-300">
+                <tr>
+                  <th className="p-3">Booking</th>
+                  <th className="p-3">Location</th>
+                  <th className="p-3">Anglers</th>
+                  <th className="p-3">Mobile Number</th>
+                  <th className="p-3">Vehicle Colour</th>
+                  <th className="p-3">Vehicle Model</th>
+                </tr>
+              </thead>
+              <tbody>
+                {upcomingBookings.map((booking) => {
+                  const href = `/dashboard/bookings/${encodeURIComponent(booking.publicId)}`
+
+                  return (
+                    <tr className="border-t border-slate-600" key={booking.id}>
+                      <td className="whitespace-nowrap p-3">
+                        <Link className="hover:text-slate-300" href={href}>
+                          {formatDisplayDate(booking.bookingDate)}
+                        </Link>
+                      </td>
+                      <td className="p-3">{booking.locationName || '-'}</td>
+                      <td className="p-3">{booking.anglersNames || '-'}</td>
+                      <td className="whitespace-nowrap p-3">{booking.mobileNumber || '-'}</td>
+                      <td className="p-3">{booking.vehicleColour || '-'}</td>
+                      <td className="p-3">{booking.vehicleModel || '-'}</td>
+                    </tr>
+                  )
+                })}
+                {upcomingBookings.length === 0 && (
+                  <tr className="border-t border-slate-600">
+                    <td className="p-5 text-center text-slate-400" colSpan={6}>
+                      No bookings for today or in the future
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
         <section aria-labelledby="rods-catches-heading" className="flex flex-col gap-4">
           <h2 className="flex flex-wrap items-end gap-4" id="rods-catches-heading">

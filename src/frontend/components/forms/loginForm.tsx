@@ -1,6 +1,7 @@
 'use client'
 
 import { loginSchema } from '@/frontend/schemas/authSchema'
+import type { User } from '@/payload-types'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FormEvent, useState } from 'react'
@@ -41,9 +42,12 @@ export default function LoginForm(props: LoginFormProps) {
           },
           body: JSON.stringify(data),
         })
-        const result = (await login.json()) as any
+        const result = (await login.json()) as {
+          message?: string
+          user?: Pick<User, 'committeeMember'>
+        }
         if (result.message == 'Authentication Passed') {
-          router.push('/')
+          router.push(result.user?.committeeMember === true ? '/dashboard' : '/')
           router.refresh()
         } else if (result.message == 'Reset email sent') {
           setLoading(false)

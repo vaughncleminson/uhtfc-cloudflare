@@ -26,7 +26,34 @@ export type RecentCatchReturn = {
   NumberOfRods: number
 }
 
+export type UpcomingBooking = {
+  anglersNames: string | null
+  bookingDate: string
+  id: number
+  locationName: string | null
+  mobileNumber: string | null
+  publicId: string
+  vehicleColour: string | null
+  vehicleModel: string | null
+}
+
 const formatDashboardDate = (date: Date) => date.toISOString().slice(0, 10)
+
+const formatDashboardToday = (date: Date) => {
+  const parts = new Intl.DateTimeFormat('en-ZA', {
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: 'Africa/Johannesburg',
+    year: 'numeric',
+  })
+    .formatToParts(date)
+    .reduce<Record<string, string>>((result, part) => {
+      result[part.type] = part.value
+      return result
+    }, {})
+
+  return `${parts.year}-${parts.month}-${parts.day}`
+}
 
 const getSelectedBoolean = (value: string | string[] | undefined) => {
   const selectedValue = Array.isArray(value) ? value[0] : value
@@ -49,7 +76,11 @@ const getSelectedLocationId = (value: string | string[] | undefined) => {
     : undefined
 }
 
-export async function getDashboardData(payload: Payload, searchParams?: Params) {
+export async function getDashboardData(
+  payload: Payload,
+  searchParams?: Params,
+  now: Date = new Date(),
+) {
   const defaultEndDate = new Date()
   const defaultStartDate = new Date(defaultEndDate)
   defaultStartDate.setDate(defaultStartDate.getDate() - 30)
@@ -58,6 +89,7 @@ export async function getDashboardData(payload: Payload, searchParams?: Params) 
   const startDate = getSelectedDate(searchParams?.startDate, defaultStartDate)
   const requireCaughtOrComments = getSelectedBoolean(searchParams?.caughtOrComments)
   const locationId = getSelectedLocationId(searchParams?.locationId)
+  const today = formatDashboardToday(now)
 
   const bookingSummaryQuery = sql`
     SELECT     locations.type AS LocationType,    
@@ -117,6 +149,32 @@ export async function getDashboardData(payload: Payload, searchParams?: Params) 
       ${locationId ? sql`AND bookings.location_id = ${Number(locationId)}` : sql``}
     ORDER BY catch_returns.created_at DESC
   `
+
+  const upcomingBookingsQuery = sql`
+    SELECT
+      bookings.id,
+      bookings.public_id AS publicId,
+      bookings.date AS bookingDate,
+      COALESCE(bookings.location_name, locations.title) AS locationName,
+      (
+        SELECT GROUP_CONCAT(
+          TRIM(COALESCE(bookings_anglers.first_name, '') || ' ' || COALESCE(bookings_anglers.last_name, '')),
+          ', '
+        )
+        FROM bookings_anglers
+        WHERE bookings_anglers._parent_id = bookings.id
+        ORDER BY bookings_anglers._order
+      ) AS anglersNames,
+      users.mobile_number AS mobileNumber,
+      bookings.vehicle_colour AS vehicleColour,
+      bookings.vehicle_model AS vehicleModel
+    FROM bookings
+    LEFT JOIN locations ON locations.id = bookings.location_id
+    LEFT JOIN users ON users.id = bookings.user_id
+    WHERE bookings.active = 1
+      AND DATE(bookings.date) >= DATE(${today})
+    ORDER BY DATE(bookings.date) ASC, bookings.date ASC, bookings.id ASC
+  `
   // code below is to write sql to the console for debugging purposes
   // const compiledRecentCatchReturnQuery = new SQLiteAsyncDialect().sqlToQuery(RecentCatchReturnQuery)
   // console.log({
@@ -124,9 +182,10 @@ export async function getDashboardData(payload: Payload, searchParams?: Params) 
   //   params: compiledRecentCatchReturnQuery.params,
   // })
 
-  const [bookingSummaries, recentCatchReturns] = await Promise.all([
+  const [bookingSummaries, recentCatchReturns, upcomingBookings] = await Promise.all([
     payload.db.drizzle.all<BookingSummary>(bookingSummaryQuery),
     payload.db.drizzle.all<RecentCatchReturn>(RecentCatchReturnQuery),
+    payload.db.drizzle.all<UpcomingBooking>(upcomingBookingsQuery),
   ])
 
   return {
@@ -136,5 +195,6 @@ export async function getDashboardData(payload: Payload, searchParams?: Params) 
     recentCatchReturns,
     requireCaughtOrComments,
     startDate,
+    upcomingBookings,
   }
 }
