@@ -5,7 +5,7 @@ const isValidPublicId = (value: unknown): value is string =>
 
 export const CatchReturns: CollectionConfig = {
   slug: 'catchReturns',
-  defaultSort: 'date',
+  defaultSort: '-booking.date',
   admin: {
     listSearchableFields: ['locationName'],
     defaultColumns: ['booking', 'userId', 'locationName', 'returnCompleted', 'caught'],

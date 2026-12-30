@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { FullName } from '../fields/FullName'
 import { LineItems } from '../fields/LineItems'
 import { UserRole } from '../fields/UserRole'
 
@@ -8,7 +9,7 @@ export const Orders: CollectionConfig = {
   defaultSort: '-createdAt',
   admin: {
     useAsTitle: 'firstName',
-    defaultColumns: ['firstName', 'lastName', 'paymentStatus', 'createdAt'],
+    defaultColumns: ['fullName', 'paymentStatus', 'createdAt'],
   },
   hooks: {},
   fields: [
@@ -30,6 +31,7 @@ export const Orders: CollectionConfig = {
       label: 'Last Name',
       required: true,
     },
+    FullName,
     {
       type: 'email',
       name: 'email',
