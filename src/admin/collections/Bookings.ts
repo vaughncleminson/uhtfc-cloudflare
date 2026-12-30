@@ -1,5 +1,6 @@
 import { APIError, type CollectionConfig } from 'payload'
 import { getOutstandingCatchReturnGate } from '@/bookings/getOutstandingCatchReturnGate'
+import { FullName } from '../fields/FullName'
 import { LineItems } from '../fields/LineItems'
 import { UserRole } from '../fields/UserRole'
 
@@ -14,8 +15,8 @@ export const Bookings: CollectionConfig = {
   // Sets the default order for the Admin UI list view
   defaultSort: 'date',
   admin: {
-    listSearchableFields: ['firstName', 'lastName'],
-    defaultColumns: ['firstName', 'lastName', 'location', 'role', 'date'],
+    listSearchableFields: ['firstName', 'lastName', 'locationName'],
+    defaultColumns: ['date', 'fullName', 'location', 'role', 'active'],
   },
   hooks: {
     beforeChange: [
@@ -115,6 +116,7 @@ export const Bookings: CollectionConfig = {
       label: 'Last Name',
       required: true,
     },
+    FullName,
     UserRole,
     {
       type: 'text',

@@ -1,4 +1,5 @@
 import { MFA as MFA_b9b3fe7b9c362006432a298e54ddae71 } from '@/admin/components/MFA/MFA'
+import { FullNameCell as FullNameCell_77aa68e5a8cc714fc54aa0049ea7694c } from '@/admin/components/FullNameCell'
 import { BooleanCell as BooleanCell_a94128ad5b5826cd597e82a9fa498cba } from '@/admin/components/BooleanCell'
 import { BookingDateCell as BookingDateCell_5be95e74ee700a456dfe1873da8fc000 } from '@/admin/components/CatchReturns/BookingDateCell'
 import { UserNameCell as UserNameCell_b0937fdd6e97622fc73cdcedd712694d } from '@/admin/components/CatchReturns/UserNameCell'
@@ -37,6 +38,7 @@ import { MetaImageComponent as MetaImageComponent_a8a977ebc872c5d5ea7ee689724c08
 import { MetaDescriptionComponent as MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { SlugComponent as SlugComponent_8c00dfa3cab730f9087eff476c186d06 } from '@/admin/components/slug/SlugComponent'
+import { PaymentStatusCell as PaymentStatusCell_c3633b40b24d270933c98ef37a4ff20c } from '@/admin/components/Payments/PaymentStatusCell'
 import { ArrearsAmountCell as ArrearsAmountCell_aac30c4849b818688b2a71e366dba04b } from '@/admin/components/Users/ArrearsAmountCell'
 import { ExportListMenuItem as ExportListMenuItem_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
 import { ImportListMenuItem as ImportListMenuItem_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
@@ -64,6 +66,7 @@ import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 /** @type import('payload').ImportMap */
 export const importMap = {
   "@/admin/components/MFA/MFA#MFA": MFA_b9b3fe7b9c362006432a298e54ddae71,
+  "@/admin/components/FullNameCell#FullNameCell": FullNameCell_77aa68e5a8cc714fc54aa0049ea7694c,
   "@/admin/components/BooleanCell#BooleanCell": BooleanCell_a94128ad5b5826cd597e82a9fa498cba,
   "@/admin/components/CatchReturns/BookingDateCell#BookingDateCell": BookingDateCell_5be95e74ee700a456dfe1873da8fc000,
   "@/admin/components/CatchReturns/UserNameCell#UserNameCell": UserNameCell_b0937fdd6e97622fc73cdcedd712694d,
@@ -102,6 +105,7 @@ export const importMap = {
   "@payloadcms/plugin-seo/client#MetaDescriptionComponent": MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#PreviewComponent": PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@/admin/components/slug/SlugComponent#SlugComponent": SlugComponent_8c00dfa3cab730f9087eff476c186d06,
+  "@/admin/components/Payments/PaymentStatusCell#PaymentStatusCell": PaymentStatusCell_c3633b40b24d270933c98ef37a4ff20c,
   "@/admin/components/Users/ArrearsAmountCell#ArrearsAmountCell": ArrearsAmountCell_aac30c4849b818688b2a71e366dba04b,
   "@payloadcms/plugin-import-export/rsc#ExportListMenuItem": ExportListMenuItem_cdf7e044479f899a31f804427d568b36,
   "@payloadcms/plugin-import-export/rsc#ImportListMenuItem": ImportListMenuItem_cdf7e044479f899a31f804427d568b36,

@@ -3,7 +3,7 @@ import { CollectionConfig } from 'payload'
 export const BookingHistory: CollectionConfig = {
   slug: 'bookingHistory',
   // Sets the default order for the Admin UI list view
-  defaultSort: 'date',
+  defaultSort: '-date',
 
   fields: [
     {
